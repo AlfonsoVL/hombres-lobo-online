@@ -53,9 +53,17 @@ export interface PublicRoom {
 
 export class RpcError extends Error {}
 
+/** Los fallos de red llegan como «TypeError: Failed to fetch» (o parecido según el navegador). */
+function mensajeDeError(message: string | undefined): string {
+  if (!message || /failed to fetch|networkerror|load failed|network request failed/i.test(message)) {
+    return 'No se puede conectar con el servidor. Espera un momento y vuelve a intentarlo.';
+  }
+  return message;
+}
+
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await getSupabase().rpc(fn, args);
-  if (error) throw new RpcError(error.message || 'Error de conexión. Inténtalo de nuevo.');
+  if (error) throw new RpcError(mensajeDeError(error.message));
   return data as T;
 }
 
